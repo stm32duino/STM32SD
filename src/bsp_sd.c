@@ -40,6 +40,21 @@
 #include "PeripheralPins.h"
 #include "stm32yyxx_ll_gpio.h"
 
+#if !defined(CORE_CRITICAL_SECTION)
+/* Provided by the core since 3.2.0 */
+static inline uint32_t core_critical_enter(void)
+{
+  uint32_t primask = __get_PRIMASK();
+  __disable_irq();
+  return primask;
+}
+
+static inline void core_critical_exit(uint32_t primask)
+{
+  __set_PRIMASK(primask);
+}
+#endif
+
 /* Definition for BSP SD */
 #if defined(SDMMC1) || defined(SDMMC2)
   #ifndef SD_INSTANCE
@@ -507,6 +522,7 @@ __weak void BSP_SD_MspInit(SD_HandleTypeDef *hsd, void *Params)
 #endif /* SDMMC1 || SDMMC2 */
 #endif /* !STM32_CORE_VERSION || (STM32_CORE_VERSION <= 0x02050000) */
   /* Enable SD clock */
+  uint32_t primask = core_critical_enter();
 #if defined(SDMMC1) || defined(SDMMC2)
 #if defined(SDMMC1)
   if (hsd->Instance == SDMMC1) {
@@ -522,6 +538,7 @@ __weak void BSP_SD_MspInit(SD_HandleTypeDef *hsd, void *Params)
   UNUSED(hsd);
   __HAL_RCC_SDIO_CLK_ENABLE();
 #endif
+  core_critical_exit(primask);
 }
 
 /**
@@ -572,6 +589,7 @@ __weak void BSP_SD_MspDeInit(SD_HandleTypeDef *hsd, void *Params)
 #endif /* !STM32_CORE_VERSION || (STM32_CORE_VERSION <= 0x02050000) */
 
   /* Disable SD clock */
+  uint32_t primask = core_critical_enter();
 #if defined(SDMMC1) || defined(SDMMC2)
 #if defined(SDMMC1)
   if (hsd->Instance == SDMMC1) {
@@ -587,6 +605,7 @@ __weak void BSP_SD_MspDeInit(SD_HandleTypeDef *hsd, void *Params)
   UNUSED(hsd);
   __HAL_RCC_SDIO_CLK_DISABLE();
 #endif
+  core_critical_exit(primask);
 }
 
 /**
